@@ -48,6 +48,8 @@ public class PlayerThrowController : MonoBehaviour
     private bool _wasHeld;
     private bool _ignoring;
 
+    public event System.Action Thrown;
+
     private float MaxSpeed => _movement.IsHusband ? _husbandMaxSpeed : _wifeMaxSpeed;
 
     private void Awake()
@@ -131,6 +133,7 @@ public class PlayerThrowController : MonoBehaviour
         item.linearVelocity = velocity;
 
         BeginFlight(item);
+        Thrown?.Invoke();
     }
 
     private Vector3 ComputeVelocity()

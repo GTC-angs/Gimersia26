@@ -308,6 +308,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _animator: {fileID: 4697260601369324968}
   _speedDampTime: 0.1
+  _toolTag: Tool
+  _busySpeed: 0.1
+  _keyHug: 41
+  _keyHighFive: 42
+  _padHug: 0
+  _padHighFive: 3
 --- !u!1 &4279302700053840666
 GameObject:
   m_ObjectHideFlags: 0
