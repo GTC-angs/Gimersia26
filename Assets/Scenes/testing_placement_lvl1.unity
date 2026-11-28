@@ -1568,6 +1568,9 @@ MonoBehaviour:
   _splitDistanceThreshold: 9
   _player1RoomRoot: {fileID: 0}
   _player2RoomRoot: {fileID: 0}
+  _roomVolumes: []
+  _roomProbeHeight: 0.5
+  _splitHysteresis: 0.5
   _straggleSeconds: 15
   _teleportHoldSeconds: 3
   _teleportRadius: 1.5
@@ -2480,6 +2483,10 @@ PrefabInstance:
     - target: {fileID: 6222095306149856095, guid: 5c773d048ae180e4082a164ab08f4616, type: 3}
       propertyPath: m_Name
       value: wall_solid (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 6222095306149856095, guid: 5c773d048ae180e4082a164ab08f4616, type: 3}
+      propertyPath: m_Layer
+      value: 9
       objectReference: {fileID: 0}
     - target: {fileID: 6411579509351985721, guid: 5c773d048ae180e4082a164ab08f4616, type: 3}
       propertyPath: m_LocalScale.x
@@ -10059,7 +10066,7 @@ GameObject:
   - component: {fileID: 8717312887704034917}
   m_Layer: 7
   m_Name: TV
-  m_TagString: Untagged
+  m_TagString: Heavy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

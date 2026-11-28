@@ -76,6 +76,7 @@ public class PlayerMovementController : MonoBehaviour
     private Vector3 _burstVelocity;
     private float _burstEndTime;
     private bool _burstFreezeVertical;
+    private bool _stopAfterBurst;
     private float _jumpBufferedUntil;
     private float _groundIgnoreUntil;
     private Gimersia.System.MoodChemistrySystem _moodSystem;
@@ -126,8 +127,11 @@ public class PlayerMovementController : MonoBehaviour
     }
 
     // freezeVertical = true dipakai air dash: burst datar, gravitasi ditahan selama burst.
-    public void ApplyBurst(Vector3 velocity, float duration, bool freezeVertical = false)
+    // stopAfter = true: sisa kecepatan horizontal dinolkan setelah burst, supaya jarak pentalan terukur.
+    public void ApplyBurst(Vector3 velocity, float duration, bool freezeVertical = false,
+        bool stopAfter = false)
     {
+        _stopAfterBurst = stopAfter;
         _burstVelocity = velocity;
         _burstEndTime = Time.time + duration;
         _burstFreezeVertical = freezeVertical;
@@ -177,6 +181,13 @@ public class PlayerMovementController : MonoBehaviour
 
             _body.linearVelocity = new Vector3(_burstVelocity.x, y, _burstVelocity.z);
 
+            return;
+        }
+
+        if (_stopAfterBurst)
+        {
+            _stopAfterBurst = false;
+            _body.linearVelocity = new Vector3(0f, current.y, 0f);
             return;
         }
 

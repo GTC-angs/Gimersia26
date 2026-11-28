@@ -25,6 +25,9 @@ public class PlayerInteractionController : MonoBehaviour
     private PlayerMovementController _movement;
     private PlayerCarryController _carry;
     private PlayerInteractionController _partner;
+    private CoOpLiftController _waitingLift;
+    private bool _wasHeld;
+    private bool _keepCaught;
 
     // Diisi oleh CoOpLiftController saat pemain ini sedang co-op lift.
     public CoOpLiftController CurrentLift { get; set; }
@@ -46,17 +49,28 @@ public class PlayerInteractionController : MonoBehaviour
         }
     }
 
+    // Dipanggil PlayerThrowController setelah barang berhasil ditangkap (CCC-22).
+    // Jika tombol grab tidak sedang ditahan, barang tetap dipegang sampai tombol ditekan lalu dilepas.
+    public void NotifyCaught() => _keepCaught = !IsGrabHeld();
+
     private void Update()
     {
         bool isHeld = IsGrabHeld();
+        bool pressed = isHeld && !_wasHeld;
+        _wasHeld = isHeld;
+
+        // Tombol dilepas saat menunggu partner -> batal menunggu (CCC-23).
+        if (!isHeld && _waitingLift != null)
+        {
+            _waitingLift.CancelWaiting(_movement);
+            _waitingLift = null;
+        }
 
         // 1. Sedang membawa barang solo -> jika tombol dilepas, drop barang.
         if (_carry.IsCarrying)
         {
-            if (!isHeld)
-            {
-                _carry.TryDrop();
-            }
+            if (isHeld) _keepCaught = false;
+            else if (!_keepCaught) _carry.TryDrop();
             return;
         }
 
@@ -70,9 +84,10 @@ public class PlayerInteractionController : MonoBehaviour
             return;
         }
 
-        // 3. Belum membawa apa pun -> jika tombol ditahan, cari dan ambil objek terdekat dengan seleksi cerdas.
-        if (isHeld)
+        // 3. Belum membawa apa pun -> grab hanya sekali saat tombol baru ditekan (CCC-18, CCC-23).
+        if (pressed)
         {
+            _keepCaught = false;
             GrabNearest();
         }
     }
@@ -119,7 +134,11 @@ public class PlayerInteractionController : MonoBehaviour
         // Furnitur co-op: istri memulai menunggu, atau pemain kedua bergabung.
         if (lift != null && (lift.IsWaiting || !_movement.IsHusband))
         {
-            if (lift.TryInteract(_movement)) return;
+            if (lift.TryInteract(_movement))
+            {
+                if (lift.IsWaiting) _waitingLift = lift;
+                return;
+            }
             if (lift.IsWaiting) return; // jangan solo-pickup saat partner sedang menunggu
         }
 
@@ -174,4 +193,3 @@ public class PlayerInteractionController : MonoBehaviour
         return Gamepad.all.Count > index && Gamepad.all[index].buttonSouth.isPressed;
     }
 }
-

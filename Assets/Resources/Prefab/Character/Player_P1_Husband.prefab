@@ -192,6 +192,11 @@ MonoBehaviour:
   _castHeight: 1
   _dropDistance: 1.2
   _fallbackRadius: 0.6
+  _floorMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  _playerRadius: 0.3
+  _dropLift: 0.05
 --- !u!114 &5562460798639130138
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -766,7 +771,7 @@ PrefabInstance:
     - target: {fileID: 5866666021909216657, guid: e3d6cd3824b5b2347b6df77b11bd219d, type: 3}
       propertyPath: m_Controller
       value: 
-      objectReference: {fileID: 9100000, guid: 252f8a1ad9ef062499c4851485d425c9, type: 2}
+      objectReference: {fileID: 9100000, guid: fd6f4c7fa853ba748a78c88d6a545953, type: 2}
     - target: {fileID: 6483726272438733725, guid: e3d6cd3824b5b2347b6df77b11bd219d, type: 3}
       propertyPath: m_Layer
       value: 6

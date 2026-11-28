@@ -158,6 +158,12 @@ public class CoOpLiftController : MonoBehaviour
         }
     }
 
+    // Dipanggil saat pemain yang menunggu melepas tombol grab.
+    public void CancelWaiting(PlayerMovementController player)
+    {
+        if (_state == State.Waiting && IndexOf(player) == _waitingIndex) _state = State.Idle;
+    }
+
     // ---------- State ----------
 
     private bool TryStartWaiting(int index)

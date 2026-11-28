@@ -95,10 +95,20 @@ public class PlayerStaminaController : MonoBehaviour
         Vector3 away = transform.position - other.transform.position;
         away.y = 0f;
         if (away.sqrMagnitude < 0.0001f) away = -transform.forward;
+        away.Normalize();
 
-        _dashEndTime = 0f;
-        _movement.ApplyBurst(away.normalized * (_knockbackDistance / _knockbackDuration), _knockbackDuration);
+        // Satu callback mementalkan keduanya. Dash keduanya dimatikan,
+        // sehingga callback milik pemain lain berhenti di pengecekan di atas.
+        Knockback(away);
+        other.Knockback(-away);
         PlayClashParticles(collision.GetContact(0).point);
+    }
+
+    private void Knockback(Vector3 direction)
+    {
+        _dashEndTime = 0f;
+        _movement.ApplyBurst(direction * (_knockbackDistance / _knockbackDuration), _knockbackDuration,
+            stopAfter: true);
     }
 
     // CCC-02/03: suami stabil (recoil kecil), istri recoil lebih besar saat menabrak perabot.
