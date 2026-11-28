@@ -34,6 +34,11 @@ public class DynamicCameraController : MonoBehaviour
     [SerializeField] private float _splitDistanceThreshold = 9f;
     [SerializeField] private Transform _player1RoomRoot;
     [SerializeField] private Transform _player2RoomRoot;
+    [Tooltip("Satu trigger collider (Box) per ruangan. Dipakai mendeteksi pemain beda ruangan.")]
+    [SerializeField] private Collider[] _roomVolumes;
+    [SerializeField] private float _roomProbeHeight = 0.5f;
+    [Tooltip("Split kembali menyatu jika jarak < threshold - nilai ini (anti kedip).")]
+    [SerializeField] private float _splitHysteresis = 0.5f;
 
     [Header("Anti-Straggle")]
     [SerializeField] private float _straggleSeconds = 15f;
@@ -50,6 +55,8 @@ public class DynamicCameraController : MonoBehaviour
     private float _lastTogetherTime;
     private float _player1TeleportHold;
     private float _player2TeleportHold;
+    private int _player1Room = -1;
+    private int _player2Room = -1;
     private bool _roomDifferentOverride;
     private bool _hasRoomDifferentOverride;
     private bool _isTransitioning;
@@ -103,6 +110,7 @@ public class DynamicCameraController : MonoBehaviour
     private void Update()
     {
         if (!HasPlayers()) return;
+        UpdateRooms();
         UpdateTogetherTimer();
         UpdateTargetMode();
         UpdateTransition();
@@ -153,7 +161,9 @@ public class DynamicCameraController : MonoBehaviour
             return;
         }
 
-        CameraMode desired = IsRoomDifferentInternal() || DistanceBetweenPlayers() > _splitDistanceThreshold
+        float threshold = _targetMode == CameraMode.Split
+            ? _splitDistanceThreshold - _splitHysteresis : _splitDistanceThreshold;
+        CameraMode desired = IsRoomDifferentInternal() || DistanceBetweenPlayers() > threshold
             ? CameraMode.Split : CameraMode.Shared;
         SetTargetMode(desired);
     }
@@ -227,13 +237,56 @@ public class DynamicCameraController : MonoBehaviour
 
     private void UpdateTeleportInput()
     {
-        _player1TeleportHold = InteractHeld(0) && IsStraggling
+        _player1TeleportHold = InteractHeld(0) && CanRecall(_player1)
             ? Mathf.Min(_teleportHoldSeconds, _player1TeleportHold + Time.unscaledDeltaTime) : 0f;
-        _player2TeleportHold = InteractHeld(1) && IsStraggling
+        _player2TeleportHold = InteractHeld(1) && CanRecall(_player2)
             ? Mathf.Min(_teleportHoldSeconds, _player2TeleportHold + Time.unscaledDeltaTime) : 0f;
 
-        if (_player1TeleportHold >= _teleportHoldSeconds) TryTeleport(_player1, _player2);
-        if (_player2TeleportHold >= _teleportHoldSeconds) TryTeleport(_player2, _player1);
+        // CanRecall dicek ulang supaya kedua pemain tidak teleport bergantian di frame yang sama.
+        if (_player1TeleportHold >= _teleportHoldSeconds && CanRecall(_player1)) TryTeleport(_player1, _player2);
+        if (_player2TeleportHold >= _teleportHoldSeconds && CanRecall(_player2)) TryTeleport(_player2, _player1);
+    }
+
+    // CCC-30: hanya saat tertinggal cukup lama dan tangan kosong (tombolnya sama dengan grab).
+    private bool CanRecall(Transform player)
+    {
+        if (!PartnerCompassVisible) return false;
+        if (player.TryGetComponent(out PlayerCarryController carry) && carry.IsCarrying) return false;
+        return !player.TryGetComponent(out PlayerInteractionController interaction)
+            || interaction.CurrentLift == null;
+    }
+
+    private void UpdateRooms()
+    {
+        _player1Room = FindRoom(_player1.position, _player1Room);
+        _player2Room = FindRoom(_player2.position, _player2Room);
+    }
+
+    // Di luar semua volume (misalnya di ambang pintu) -> pakai ruangan terakhir.
+    private int FindRoom(Vector3 position, int lastRoom)
+    {
+        if (_roomVolumes == null) return -1;
+
+        Vector3 probe = position + Vector3.up * _roomProbeHeight;
+        if (IsInRoom(lastRoom, probe)) return lastRoom;
+
+        for (int i = 0; i < _roomVolumes.Length; i++)
+        {
+            if (IsInRoom(i, probe)) return i;
+        }
+
+        return lastRoom;
+    }
+
+    private bool IsInRoom(int index, Vector3 point)
+    {
+        if (index < 0 || index >= _roomVolumes.Length) return false;
+
+        Collider room = _roomVolumes[index];
+        if (room == null || !room.enabled || !room.gameObject.activeInHierarchy) return false;
+
+        // ClosestPoint mengembalikan titik itu sendiri jika berada di dalam collider.
+        return (room.ClosestPoint(point) - point).sqrMagnitude < 0.0001f;
     }
 
     private bool InteractHeld(int playerIndex)
@@ -303,6 +356,7 @@ public class DynamicCameraController : MonoBehaviour
     private bool IsRoomDifferentInternal()
     {
         if (_hasRoomDifferentOverride) return _roomDifferentOverride;
+        if (_player1Room >= 0 && _player2Room >= 0) return _player1Room != _player2Room;
         if (_player1RoomRoot == null || _player2RoomRoot == null) return false;
         return _player1RoomRoot != _player2RoomRoot;
     }

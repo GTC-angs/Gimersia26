@@ -48,6 +48,8 @@ public class PlayerThrowController : MonoBehaviour
     private bool _wasHeld;
     private bool _ignoring;
 
+    public event System.Action Thrown;
+
     private float MaxSpeed => _movement.IsHusband ? _husbandMaxSpeed : _wifeMaxSpeed;
 
     private void Awake()
@@ -131,6 +133,7 @@ public class PlayerThrowController : MonoBehaviour
         item.linearVelocity = velocity;
 
         BeginFlight(item);
+        Thrown?.Invoke();
     }
 
     private Vector3 ComputeVelocity()
@@ -242,6 +245,9 @@ public class PlayerThrowController : MonoBehaviour
     {
         if (_partner == null || _partner._carry.IsCarrying) return;
 
+        bool hasInteraction = _partner.TryGetComponent(out PlayerInteractionController interaction);
+        if (hasInteraction && interaction.CurrentLift != null) return;
+
         Vector3 chest = _partner.transform.position + Vector3.up * _chestHeight;
         if ((chest - _flying.position).sqrMagnitude > _catchRadius * _catchRadius) return;
 
@@ -252,6 +258,7 @@ public class PlayerThrowController : MonoBehaviour
 
         if (!_partner._carry.TryPickUp(_flying)) return;
 
+        if (hasInteraction) interaction.NotifyCaught();
         _partner.PlayCatch();
         EndFlight();
     }
