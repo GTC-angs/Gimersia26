@@ -71,6 +71,23 @@ public class UIManager : MonoBehaviour
         UIStates = UIState.Exit;
     }
 
+    void PlayLevelOne()
+    {
+        SceneManager.LoadScene("Level 1");
+    }
+
+
+    void PlayLevelTwo()
+    {
+        SceneManager.LoadScene("Level 2");
+    }
+
+    void PlayLevelThree()
+    {
+        SceneManager.LoadScene("Level 3");
+    }
+
+
     void Play()
     {
         //selectLevelPanel.SetActive(true);

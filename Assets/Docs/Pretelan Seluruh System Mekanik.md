@@ -347,7 +347,7 @@ Assets/Resources/Scripts/UI/
     1. **HUD Anchor:** Di sudut `Bottom-Left` (P1 - Suami, Aksen Coral) dan `Bottom-Right` (P2 - Istri, Aksen Aqua).
     2. **World-Space Ring:** Lingkaran radial tipis semi-transparan di bawah kaki karakter yang hanya muncul saat berlari/dash (*On-Demand Visibility*).
 * **Logika Pemrograman:**
-  * Subscribe ke `PlayerStaminaController.OnStaminaChanged(float currentStamina, float maxStamina)`.
+  * Subscribe ke `PlayerStaminaController.Changed(float currentStamina, float maxStamina)`.
   * Fill amount stamina di-update secara instan.
   * **State Habis (Exhausted):** Lingkaran stamina berkedip merah dan karakter tidak bisa dash selama 1.5 detik (terengah-engah).
 
