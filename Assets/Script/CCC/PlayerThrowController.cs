@@ -86,7 +86,9 @@ public class PlayerThrowController : MonoBehaviour
     private void UpdateCharge()
     {
         bool held = IsHeld();
-        bool canThrow = _carry.IsCarrying && !_carry.Current.CompareTag(_heavyTag);
+        PlayerToolSwitcher switcher = GetComponent<PlayerToolSwitcher>();
+        bool toolAllowsThrow = switcher == null || switcher.CanThrow;
+        bool canThrow = toolAllowsThrow && _carry.IsCarrying && !_carry.Current.CompareTag(_heavyTag);
 
         if (!canThrow)
         {
@@ -296,11 +298,11 @@ public class PlayerThrowController : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb != null)
         {
-            bool pressed = _movement.IsHusband ? kb.spaceKey.isPressed : kb.numpad2Key.isPressed;
+            bool pressed = _movement.IsHusband ? kb.gKey.isPressed : kb.numpad2Key.isPressed;
             if (pressed) return true;
         }
 
         int index = _movement.PlayerIndex;
-        return Gamepad.all.Count > index && Gamepad.all[index].buttonWest.isPressed;
+        return Gamepad.all.Count > index && Gamepad.all[index].rightTrigger.isPressed;
     }
 }

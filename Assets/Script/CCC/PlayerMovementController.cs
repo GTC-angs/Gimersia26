@@ -33,6 +33,7 @@ public class PlayerMovementController : MonoBehaviour
 
     [SerializeField]
     private PlayerRole _role = PlayerRole.Husband;
+    private PlayerStaminaController _stamina;
 
     [SerializeField]
     private float _turnSpeed = 720f;
@@ -96,6 +97,7 @@ public class PlayerMovementController : MonoBehaviour
     private void Awake()
     {
         _body = GetComponent<Rigidbody>();
+        _stamina = GetComponent<PlayerStaminaController>();
         _moodSystem = GetComponent<Gimersia.System.MoodChemistrySystem>();
 
         _body.isKinematic = false;
@@ -115,7 +117,18 @@ public class PlayerMovementController : MonoBehaviour
         _input = ReadInput();
 
         if (_canJump && JumpPressed())
-            _jumpBufferedUntil = Time.time + _jumpBuffer;
+        {
+            if (IsGrounded)
+            {
+                // State 1: lompat dari tanah.
+                _jumpBufferedUntil = Time.time + _jumpBuffer;
+            }
+            else
+            {
+                // State 2: tekan tombol yang sama di udara -> air dash ("nyeruduk").
+                if (_stamina != null) _stamina.TryAirDash();
+            }
+        }
     }
 
     private void FixedUpdate()

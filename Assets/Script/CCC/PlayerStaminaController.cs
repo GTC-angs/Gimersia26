@@ -58,6 +58,8 @@ public class PlayerStaminaController : MonoBehaviour
     private bool _airDashUsed;
 
     public float Stamina { get; private set; } = 1f;
+    public event System.Action OnDashStarted;
+
     public bool DashBlocked { get; set; }
     public bool IsDashing => Time.time < _dashEndTime;
 
@@ -72,7 +74,6 @@ public class PlayerStaminaController : MonoBehaviour
     private void Update()
     {
         if (_movement.IsGrounded) _airDashUsed = false;
-        if (_canDash && DashPressed()) _bufferedUntil = Time.time + _bufferWindow;
 
         TryConsumeBuffer();
         Regenerate();
@@ -126,6 +127,16 @@ public class PlayerStaminaController : MonoBehaviour
         _movement.ApplyBurst(away.normalized * (Profile.furnitureRecoil / _knockbackDuration), _knockbackDuration);
     }
 
+    /// <summary>
+    /// Dipanggil PlayerMovementController saat tombol jump ditekan kali kedua di udara.
+    /// Satu tombol = dua state: jump (tanah) -> air dash (udara).
+    /// </summary>
+    public void TryAirDash()
+    {
+        if (!_canDash || IsDashing) return;
+        _bufferedUntil = Time.time + _bufferWindow;
+    }
+
     private void TryConsumeBuffer()
     {
         if (Time.time > _bufferedUntil || IsDashing) return;
@@ -154,6 +165,7 @@ public class PlayerStaminaController : MonoBehaviour
 
         Stamina -= Profile.cost;
         _dashEndTime = Time.time + _dashDuration;
+        OnDashStarted?.Invoke();
 
         // Air dash: burst datar (gravitasi ditahan selama burst).
         _movement.ApplyBurst(transform.forward * Profile.speed, _dashDuration, airborne);

@@ -94,6 +94,10 @@ public class PlayerInteractionController : MonoBehaviour
 
     private void GrabNearest()
     {
+        // Tool aktif menentukan makna tombol Action: hanya tangan kosong yang bisa mengangkat.
+        PlayerToolSwitcher switcher = GetComponent<PlayerToolSwitcher>();
+        if (switcher != null && !switcher.CanGrab) return;
+
         Vector3 center = transform.position + Vector3.up * _height + transform.forward * _reach;
         int count = Physics.OverlapSphereNonAlloc(center, _radius, _hits, _itemMask,
             QueryTriggerInteraction.Ignore);
@@ -190,6 +194,6 @@ public class PlayerInteractionController : MonoBehaviour
         }
 
         int index = _movement.PlayerIndex;
-        return Gamepad.all.Count > index && Gamepad.all[index].buttonSouth.isPressed;
+        return Gamepad.all.Count > index && Gamepad.all[index].buttonWest.isPressed;
     }
 }

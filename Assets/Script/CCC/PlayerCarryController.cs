@@ -77,6 +77,8 @@ public class PlayerCarryController : MonoBehaviour
     private int _carriedLayer;
 
     public event Action<Rigidbody> HelpNeeded;
+    public event Action OnItemGrabbed;
+    public event Action OnItemDropped;
 
     public Rigidbody Current => _current;
     public bool IsCarrying => _current != null;
@@ -147,6 +149,7 @@ public class PlayerCarryController : MonoBehaviour
 
         Attach(item, socket);
         ApplyWeightRules(weight);
+        OnItemGrabbed?.Invoke();
 
         return true;
     }
@@ -177,6 +180,7 @@ public class PlayerCarryController : MonoBehaviour
         if (DropZoneManager.Instance != null)
             DropZoneManager.Instance.TrySnap(item);
 
+        OnItemDropped?.Invoke();
         return true;
     }
 
