@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using data.gameplay;
 
 public class PlayerCleaner : MonoBehaviour
@@ -18,6 +19,11 @@ public class PlayerCleaner : MonoBehaviour
     [Header("Tool")]
     [SerializeField] private CleaningToolType _currentTool = CleaningToolType.Mop;
 
+    [Header("Clean Input (New Input System)")]
+    [SerializeField] private Key _keyClean = Key.F;
+    [SerializeField] private GamepadButton _padClean = GamepadButton.North;
+    [SerializeField] private int _playerIndex = 0;
+
     [Header("Input (opsional)")]
     [Tooltip("Untuk test solo. Dengan PlayerInput per-pemain, pakai OnClean(InputValue) atau OnCleanCallback.")]
     // [SerializeField] private InputActionReference _cleanActionReference;
@@ -27,6 +33,7 @@ public class PlayerCleaner : MonoBehaviour
 
     private readonly List<GrimeSpot> _buffer = new List<GrimeSpot>(32);
     [SerializeField] private bool _inputHeld;
+    private bool _callbackHeld;
 
     public CleaningToolType CurrentTool => _currentTool;
     public float SwingRadius => _swingRadius;
@@ -34,6 +41,12 @@ public class PlayerCleaner : MonoBehaviour
     public Vector3 CleanPoint => transform.TransformPoint(_cleanPointOffset);
     public bool IsCleaning { get; private set; }
 
+    public event System.Action<data.gameplay.GrimeLevel> OnSpotCleanedByPlayer;
+    private PlayerToolSwitcher playerToolSwitcher;
+    void Start()
+    {
+        playerToolSwitcher = GetComponent<PlayerToolSwitcher>();
+    }
     // private void OnEnable()
     // {
     //     // if (_cleanActionReference != null && _cleanActionReference.action != null)
@@ -48,7 +61,7 @@ public class PlayerCleaner : MonoBehaviour
 
     private void Update()
     {
-        bool held = _inputHeld;
+        bool held = CleanPressed() || _callbackHeld || _inputHeld;
                     // (_cleanActionReference != null && _cleanActionReference.action != null &&
                     //  _cleanActionReference.action.IsPressed());
 
@@ -63,7 +76,16 @@ public class PlayerCleaner : MonoBehaviour
     public void OnClean(InputValue value)
     {
         Debug.Log(value.isPressed);
-        _inputHeld = value.isPressed;
+        _callbackHeld = value.isPressed;
+    }
+
+    private bool CleanPressed()
+    {
+        Keyboard kb = Keyboard.current;
+        if (kb != null && kb[_keyClean].isPressed) return true;
+
+        return Gamepad.all.Count > _playerIndex
+            && Gamepad.all[_playerIndex][_padClean].isPressed;
     }
 
     /// <summary>PlayerInput Behavior = "Invoke Unity Events": drag PlayerCleaner ke event Clean, pilih OnCleanCallback.</summary>
@@ -94,7 +116,7 @@ public class PlayerCleaner : MonoBehaviour
     /// <summary>Satu langkah bersih-bersih. Mengembalikan jumlah spot yang progresnya bertambah.</summary>
     public int CleanStep(float deltaTime)
     {
-        if (_currentTool == CleaningToolType.None || deltaTime <= 0f) return 0;
+        if (playerToolSwitcher.CurrentTool == PlayerToolSwitcher.EquippedTool.None || deltaTime <= 0f) return 0;
 
         CleaningSystemManager manager = CleaningSystemManager.Instance;
         if (manager == null) return 0;
@@ -102,10 +124,16 @@ public class PlayerCleaner : MonoBehaviour
         float work = deltaTime / Mathf.Max(_secondsPerCell, 0.01f);
         manager.GetSpotsInRadius(CleanPoint, _swingRadius, _buffer);
 
+        PlayerToolSwitcher switcher = GetComponent<PlayerToolSwitcher>();
         int affected = 0;
         for (int i = 0; i < _buffer.Count; i++)
         {
-            if (_buffer[i].ApplyCleaning(_currentTool, work)) affected++;
+            if (switcher != null && !switcher.CanClean(_buffer[i].Level)) continue;
+            if (_buffer[i].ApplyCleaning(playerToolSwitcher.CurrentTool, work))
+            {
+                affected++;
+                OnSpotCleanedByPlayer?.Invoke(_buffer[i].Level);
+            }
         }
         return affected;
     }

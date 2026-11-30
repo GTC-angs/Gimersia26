@@ -24,6 +24,21 @@ public class DropZoneManager : MonoBehaviour
     /// <summary>Dipanggil saat snap sukses: (item, zona).</summary>
     public event Action<Rigidbody, DropZone> OnItemSnapped;
 
+    public int TotalZones => _zones.Count;
+
+    public int OccupiedZones
+    {
+        get
+        {
+            int n = 0;
+            for (int i = 0; i < _zones.Count; i++)
+                if (_zones[i].Occupant != null) n++;
+            return n;
+        }
+    }
+
+    public bool AllZonesOccupied => TotalZones > 0 && OccupiedZones == TotalZones;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)

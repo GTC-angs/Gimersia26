@@ -49,22 +49,22 @@ public class GrimeSpot : MonoBehaviour
     }
 
     /// <summary>Aturan tool (SYS-02): Debu = Broom/Duster, Tumpahan & Genangan = Mop.</summary>
-    public static bool CanToolClean(GrimeLevel level, CleaningToolType tool)
+    public static bool CanToolClean(GrimeLevel level, PlayerToolSwitcher.EquippedTool tool)
     {
         switch (level)
         {
             case GrimeLevel.Dust:
-                return tool == CleaningToolType.Broom || tool == CleaningToolType.Duster;
+                return tool == PlayerToolSwitcher.EquippedTool.Broom;
             case GrimeLevel.Spill:
             case GrimeLevel.Puddle:
-                return tool == CleaningToolType.Mop;
+                return tool == PlayerToolSwitcher.EquippedTool.Mop;
             default:
                 return false;
         }
     }
 
     /// <summary>Dipanggil PlayerCleaner. workAmount = deltaTime / secondsPerCell. True jika progres bertambah.</summary>
-    public bool ApplyCleaning(CleaningToolType tool, float workAmount)
+    public bool ApplyCleaning(PlayerToolSwitcher.EquippedTool tool, float workAmount)
     {
         if (IsClean || workAmount <= 0f || !CanToolClean(_level, tool)) return false;
 
